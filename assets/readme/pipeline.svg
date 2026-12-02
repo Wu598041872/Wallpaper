@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="420" viewBox="0 0 1200 420"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Wallpaper Dual Extraction Pipeline</title>
+  <desc id="desc">Phase 0 checks local tools and asks where to save missing tools, followed by Track A for HoYoPlay WebM cache reassembly and Track B for Unity mhy1 .blk Prefab 1:1 GPU reconstruction.</desc>
+
+  <defs>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#F59E0B"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="420" rx="22" fill="#0B0F17"/>
+  <rect x="1.5" y="1.5" width="1197" height="417" rx="20.5" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Phase 0 Banner -->
+  <g transform="translate(40 28)">
+    <rect x="0" y="0" width="1120" height="72" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+    <rect x="16" y="18" width="126" height="36" rx="8" fill="#1E293B"/>
+    <text x="79" y="42" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" font-weight="700" fill="#34D399">PHASE 0</text>
+    <text x="162" y="43" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21" font-weight="600" fill="#F1F5F9">Check local tools first  →  Ask save folder before downloading missing tools</text>
+  </g>
+
+  <!-- Track A: Launcher -->
+  <g transform="translate(40 128)">
+    <text x="0" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21" font-weight="700" fill="#38BDF8">Track A · HoYoPlay Launcher (WebM Cache)</text>
+
+    <g transform="translate(0 40)">
+      <rect x="0" y="0" width="244" height="82" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1.5"/>
+      <text x="122" y="34" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#E0F2FE">HYP Cache</text>
+      <text x="122" y="62" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#94A3B8">1A 45 DF A3 chunks</text>
+
+      <line x1="244" y1="41" x2="286" y2="41" stroke="#38BDF8" stroke-width="2.5" marker-end="url(#arrowCyan)"/>
+
+      <rect x="292" y="0" width="244" height="82" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1.5"/>
+      <text x="414" y="34" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#E0F2FE">Concat + Probe</text>
+      <text x="414" y="62" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#94A3B8">Lossless .webm</text>
+
+      <line x1="536" y1="41" x2="578" y2="41" stroke="#38BDF8" stroke-width="2.5" marker-end="url(#arrowCyan)"/>
+
+      <rect x="584" y="0" width="244" height="82" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1.5"/>
+      <text x="706" y="34" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#E0F2FE">Real-ESRGAN 2x</text>
+      <text x="706" y="62" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#94A3B8">animevideov3 GPU</text>
+
+      <line x1="828" y1="41" x2="870" y2="41" stroke="#38BDF8" stroke-width="2.5" marker-end="url(#arrowCyan)"/>
+
+      <rect x="876" y="0" width="244" height="82" rx="12" fill="#172554" stroke="#38BDF8" stroke-width="2"/>
+      <text x="998" y="34" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#FFFFFF">2K / 4K 60fps</text>
+      <text x="998" y="62" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#BAE6FD">H.264 + Original Audio</text>
+    </g>
+  </g>
+
+  <!-- Track B: In-Game Unity -->
+  <g transform="translate(40 274)">
+    <text x="0" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21" font-weight="700" fill="#FBBF24">Track B · In-Game Unity Engine (mhy1 .blk Prefab 1:1 Reconstruction)</text>
+
+    <g transform="translate(0 40)">
+      <rect x="0" y="0" width="244" height="82" rx="12" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.5"/>
+      <text x="122" y="34" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#FEF3C7">Locate .blk</text>
+      <text x="122" y="62" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#94A3B8">UsmInfo + AssetMap</text>
+
+      <line x1="244" y1="41" x2="286" y2="41" stroke="#F59E0B" stroke-width="2.5" marker-end="url(#arrowGold)"/>
+
+      <rect x="292" y="0" width="244" height="82" rx="12" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.5"/>
+      <text x="414" y="34" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#FEF3C7">Unpack + Dump</text>
+      <text x="414" y="62" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#94A3B8">PNG + .anim + Prefab</text>
+
+      <line x1="536" y1="41" x2="578" y2="41" stroke="#F59E0B" stroke-width="2.5" marker-end="url(#arrowGold)"/>
+
+      <rect x="584" y="0" width="244" height="82" rx="12" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.5"/>
+      <text x="706" y="34" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#FEF3C7">RGB+Alpha 2x</text>
+      <text x="706" y="62" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#94A3B8">Safe Vulkan Split</text>
+
+      <line x1="828" y1="41" x2="870" y2="41" stroke="#F59E0B" stroke-width="2.5" marker-end="url(#arrowGold)"/>
+
+      <rect x="876" y="0" width="244" height="82" rx="12" fill="#291D0A" stroke="#F59E0B" stroke-width="2"/>
+      <text x="998" y="34" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#FFFFFF">OpenGL 4K 60</text>
+      <text x="998" y="62" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#FDE68A">Seamless LCM Loop</text>
+    </g>
+  </g>
+</svg>
