@@ -144,7 +144,8 @@ Render the scene tree in Python using `moderngl` (OpenGL standalone context) pip
 2. **Always render a `t=0` 1080p preview first** and visually compare against the user's in-game screenshot before rendering full videos:
    - Hide fade-in/transition masks (`BgMask`, `MaskBlack`, `alpha=0` nodes).
    - Check viewport Y-offset (in-game Events pages often sit below a top header bar, requiring a vertical camera shift + slight `~1.015×` zoom so top/bottom edges have zero seams).
-   - Pin stretch-anchored corner shadows/noise overlays to the actual `±540` viewport edges rather than unstretched prefab `sizeDelta`.
+   - **Resolve stretch & corner anchors for the target aspect ratio (CRITICAL)**: Prefab `localPosition` values for corner-anchored foreground/vignette layers (e.g., `Dec/A01..A04` with `anchoredPosition=(0,0)` and `pivot` at `(0,0)/(1,0)/(0,1)/(1,1)`) are often baked against an ultrawide editor canvas (such as `3040px` wide → `localPosition.x = ±1520`). On a 16:9 `1920×1080` viewport, you **must** re-anchor BOTH **X and Y** to the actual viewport edges (`±960, ±540`), otherwise corner foreground silhouettes get pushed off-screen or shifted outward.
+   - Pin stretch-anchored noise/overlay strips (`Noise/A01..A03`) to the actual `±540` viewport edge as well.
 3. **Seamless loop duration**: Compute the LCM of the main loop duration and any sub-animation loops (accounting for rotational symmetry—e.g., a 20s 8-armed star repeats visually every 2.5s, so `LCM(6s, 2.5s) = 30.0s`).
 4. **Render 4K (`3840×2160`) and 2K (`2560×1440`) natively at 60fps** (`libx264 -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart`).
 5. **Verify & clean up**: Inspect a mid-loop frame and a 1:1 4K crop, save outputs to the user's chosen output folder, and delete all temporary work folders/symlinks/intermediate frames.
