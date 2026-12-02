@@ -120,13 +120,15 @@ In-game event/menu backgrounds in HoYoverse Unity games are often **not** pre-re
   ```
   - **Important**: Always use `--export_type Convert` (outputs Unity `.anim` YAML). Do **not** use `--export_type JSON` on ZZZ `AnimationClip`s (fails on `ZZZACLClip.m_TransformData`).
 
-### 4. Dump the Exact Unity Prefab Hierarchy
+### 4. Dump the Exact Unity Prefab Hierarchy & `FadeIn.anim` End States
 Because ZZZ `.blk` bundles strip TypeTrees, `Object.ToType()` returns `null` for `RectTransform` and `Image`. Build/run a lightweight C# dumper referencing `AnimeStudio.csproj` (e.g., `<TOOLS_DIR>\DumpPrefab`) that:
 - Loads the target `.blk` with `AssetsManager` (`GameType.ZZZ`).
 - Traverses `Transform.m_Children` from the root `GameObject` in exact back-to-front draw order.
+- Reads `GameObject.m_IsActive` (the very last byte of `go.GetRawData()`).
 - Reads `RectTransform`'s fixed 40-byte binary tail (`anchorMin`, `anchorMax`, `anchoredPosition`, `sizeDelta`, `pivot`) via `tr.GetRawData()`.
 - Scans `MonoBehaviour` raw bytes at 4-byte alignment for known `Sprite` / `Material` `PathID`s, and reads `Graphic.m_Color` (4 floats) at byte offset `44..60`.
-- Outputs a JSON scene tree with every layer's exact transforms, sprite name, and RGBA color.
+- Outputs a JSON scene tree with every layer's exact active state, transforms, sprite name, and RGBA color.
+- **ALWAYS inspect `*FadeIn.anim` end values (not just `*Loop.anim`)**: A node that starts visible in the Prefab may be faded OUT at the end of `FadeIn.anim` (e.g., `Jewel/F01` `floatValue0: 1.0 → -0.01`, `MaskBlack` `alpha: 1 → 0`), while its replacement (`Jewel/F01 (1)`) fades IN (`alpha: 0 → 1`). Never render both simultaneously, and **never assume Additive blending** unless verified—stacking duplicate layers or forcing Additive blows out painted colors and inner linework.
 
 ### 5. AI Upscale Transparent PNG Layers to 4K (Safe RGB+Alpha Pipeline)
 > [!CAUTION]
@@ -137,15 +139,27 @@ Always upscale transparent PNG layers by splitting RGB and Alpha:
 2. Run `realesrgan-ncnn-vulkan.exe -n realesr-animevideov3 -s 2 -t 256 -f png -j 1:1:2` on the RGB folder.
 3. Upscale each original Alpha channel 2× with Pillow `Image.Resampling.LANCZOS` (clean edges, zero halos).
 4. Merge 2× RGB + 2× Alpha back into crisp 4K-native RGBA PNGs.
+*(Note: Always offer a **native 1080p 60fps `1×` option without AI upscaling** as well, since some users prefer pure untouched original pixel art.)*
 
-### 6. 1:1 GPU Scene Rendering & Visual Verification
-Render the scene tree in Python using `moderngl` (OpenGL standalone context) piping raw `rgb24` frames directly to `ffmpeg`:
-1. **Transform & animation math**: `M_world = M_parent @ T(lx, ly) @ R(rotZ) @ S(sx, sy)`. Apply `.anim` `m_AnchoredPosition` deltas relative to base `anchoredPosition`, evaluate float/scale curves with exact cubic Hermite splines, interpolate rotation quaternions cleanly, and use additive blending (`SRC_ALPHA, ONE`) for glow/star overlays.
-2. **Always render a `t=0` 1080p preview first** and visually compare against the user's in-game screenshot before rendering full videos:
-   - Hide fade-in/transition masks (`BgMask`, `MaskBlack`, `alpha=0` nodes).
-   - Check viewport Y-offset (in-game Events pages often sit below a top header bar, requiring a vertical camera shift + slight `~1.015×` zoom so top/bottom edges have zero seams).
-   - **Resolve stretch & corner anchors for the target aspect ratio (CRITICAL)**: Prefab `localPosition` values for corner-anchored foreground/vignette layers (e.g., `Dec/A01..A04` with `anchoredPosition=(0,0)` and `pivot` at `(0,0)/(1,0)/(0,1)/(1,1)`) are often baked against an ultrawide editor canvas (such as `3040px` wide → `localPosition.x = ±1520`). On a 16:9 `1920×1080` viewport, you **must** re-anchor BOTH **X and Y** to the actual viewport edges (`±960, ±540`), otherwise corner foreground silhouettes get pushed off-screen or shifted outward.
-   - Pin stretch-anchored noise/overlay strips (`Noise/A01..A03`) to the actual `±540` viewport edge as well.
-3. **Seamless loop duration**: Compute the LCM of the main loop duration and any sub-animation loops (accounting for rotational symmetry—e.g., a 20s 8-armed star repeats visually every 2.5s, so `LCM(6s, 2.5s) = 30.0s`).
-4. **Render 4K (`3840×2160`) and 2K (`2560×1440`) natively at 60fps** (`libx264 -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart`).
-5. **Verify & clean up**: Inspect a mid-loop frame and a 1:1 4K crop, save outputs to the user's chosen output folder, and delete all temporary work folders/symlinks/intermediate frames.
+### 6. 1:1 GPU Scene Rendering & Mandatory Self-Verification Loop
+Render the scene tree in Python using `moderngl` (OpenGL standalone context) piping raw `rgb24` frames directly to `ffmpeg`.
+
+> [!IMPORTANT]
+> **Proactive Self-Audit Rule (Do NOT wait for the user to spot visual bugs!)**
+> Before presenting a preview or rendering full videos, **you MUST run an automated pixel-level & visual side-by-side self-audit against the user's in-game screenshot** and fix every discrepancy yourself:
+
+1. **Measure exact in-game viewport & letterbox bars from the user's screenshot**:
+   - Do not guess top/bottom black bar heights. Scan the middle columns of the user's screenshot for dark rows (`mean < 12`) and convert to 1080p pixels (e.g., `~102px` top/bottom bars → visible height `~876px`).
+   - Check whether full-bleed 16:9 exposes unpainted bottom edges of foreground sprites (e.g., `Cow01` bottom cutoff). If so, proactively propose/render **16:9 letterbox** and/or **21:9 ultrawide** (`3440×1440` / `5120×2160`) to eliminate clipping cleanly.
+2. **Generate 1:1 side-by-side comparison crops (`[game_crop | render_crop]`) across ALL 5 regions** (top-left, top-right, center, bottom-left, bottom-right) and inspect every crop with `read_file`:
+   - **Runtime script scale resets**: Static Prefab scales on background layers (`BgImg` `1.20×`, `Cloud` `1.14×`) are often reset to `1.00×` at runtime by layout scripts (`MonoActivityBGSetting`). Verify landmark positions (e.g., background objects, cloud edges behind characters) against the screenshot.
+   - **Per-group Y offsets (`Bg` vs `Middle` vs `Front`)**: If you apply a camera Y shift (e.g., `cam_y = -74`) to compensate `Bg` (`-66`) and `Middle` (`-74`), verify child groups under `Front` (whose `lp.y = 0`, such as `Front/Apple`)—compensate their Y by `-74` so they don't float `74px` too high!
+   - **Corner-anchored foreground silhouettes (`Dec/A01..A04`)**: Use pixel-error minimization (`mean(|render - game|)`) on UI-free regions of the user's screenshot to solve the exact `(dec_x, dec_y_bot)` coordinates instead of eyeballing. Check whether top vignette layers (`A03/A04`) or vertical stripe overlays (`Front/Noise`) actually appear in-game—hide any that cause unwanted dark fog or vertical bars.
+   - **Material & blend-mode check**: Compare center FX/star lines side-by-side against the screenshot; verify colors and inner details aren't washed out by wrong Additive blending or double-drawn `FadeIn` layers.
+3. **Reconstruct atmosphere layers (`TV_Noise` & `LoopPar` ParticleSystems)**:
+   - Real-ESRGAN smooths out original hand-painted paper grain, and Unity Prefabs often contain `Root/TV_Noise` (frosted film grain) plus `LoopPar/Star` (twinkling stars) and `LoopPar/DustPar01` (drifting film-dust specks).
+   - Add a subtle static frosted film-grain shader pass (underneath letterbox bars) and seamless integer-period looping star/dust particles so the final render matches the game's live tactile feel.
+4. **Seamless loop duration**: Compute the LCM of the main loop duration and any sub-animation loops (accounting for rotational symmetry—e.g., a 20s 8-armed star repeats visually every 2.5s, so `LCM(6s, 2.5s) = 30.0s`). All procedural particles must use exact integer cycles per loop duration.
+5. **Render & clean up**:
+   - Render requested resolutions at 60fps (`libx264 -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart`), e.g., native 1080p60 (`1×`), 16:9 2K/4K (`2×`), and/or 21:9 2K/4K (`3440×1440`, `5120×2160`).
+   - Save final videos to the user's chosen output folder and delete all temporary work folders, symlinks, preview JPGs, and intermediate frames.
