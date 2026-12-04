@@ -29,6 +29,20 @@ An agent skill for **Antigravity**, **Claude Code**, **Codex**, and other `SKILL
 
 ### 1. Install the Skill
 
+#### Recommended: One-Line CLI (`npx skills`)
+
+```bash
+npx skills add Wu598041872/Wallpaper --skill Wallpaper
+```
+
+Or send this directly to any Agent that supports installing skills:
+
+```text
+请帮我安装 Wallpaper：运行 npx skills add Wu598041872/Wallpaper --skill Wallpaper
+```
+
+#### Alternative: Manual `git clone` + Symlink
+
 Clone this repository and copy or symlink the folder into your agent's global skills directory:
 
 ```powershell
@@ -44,7 +58,17 @@ New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.codex\skills\Wallpaper"
 New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.agents\skills\Wallpaper" -Target "D:\Skills\Wallpaper"
 ```
 
-### 2. Trigger in Chat
+### 2. Update the Skill
+
+```bash
+# If installed via npx skills
+npx skills update
+
+# If installed via git clone
+git -C D:\Skills\Wallpaper pull
+```
+
+### 3. Trigger in Chat
 
 Attach a screenshot of the launcher or in-game event screen and prompt your agent:
 
