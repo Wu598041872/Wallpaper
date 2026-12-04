@@ -113,7 +113,10 @@ In-game event/menu backgrounds in HoYoverse Unity games are often **not** pre-re
   ```powershell
   "<TOOLS_DIR>\AnimeStudio.CLI\run_animestudio.bat" "<target.blk>" "<out_dir>" --game ZZZ --names "<regex>" --types Texture2D --group_assets None --silent
   ```
-  - **Windows Case-Collision Gotcha**: A `.blk` can contain both `bg` and `Bg`. Because Windows filenames and `--names` regex are case-insensitive by default, use `.NET` inline case-sensitive regex `(?-i)^Bg$` to extract exact-case textures cleanly.
+  - **Windows Case-Collision & Duplicate-Name Gotcha**: A `.blk` can contain both `bg` and `Bg` (use `.NET` inline case-sensitive regex `(?-i)^Bg$`), or two different prefabs sharing the same texture name (e.g., two `Bg` textures in one `.blk`, where `AnimeStudio.CLI` skips the second). Export duplicates by `PathID` via C# dumper, and check `AssetMap` for **cross-bundle external sprites** when an `Image` node has no matching `Sprite` inside the same `.blk`.
+- **Spine 2D Character Prefabs (`.skel` + `.atlas`)**:
+  - When a Prefab uses `SkeletonGraphic` / `SpineSkeletonGraphicRenderTexture`, export its `.atlas` and `.skel` `TextAsset`s alongside its atlas `Texture2D`.
+  - Use the matching `EsotericSoftware/spine-runtimes` (`spine-csharp/src`, e.g., branch `4.3`) to bake 60fps deformed mesh/region vertices and triangles after warming up physics constraints for 2 loops. *(In Spine 4.3 `RegionAttachment`, `ComputeWorldVertices` and `Sequence.GetUVs` already match `[0..7]` index-for-index—do not remap UVs.)*
 - **Animation Curves**:
   ```powershell
   "<TOOLS_DIR>\AnimeStudio.CLI\run_animestudio.bat" "<anim.blk>" "<out_dir>" --game ZZZ --names "<prefix>" --types AnimationClip --export_type Convert --silent
@@ -160,6 +163,13 @@ Render the scene tree in Python using `moderngl` (OpenGL standalone context) pip
    - Real-ESRGAN smooths out original hand-painted paper grain, and Unity Prefabs often contain `Root/TV_Noise` (frosted film grain) plus `LoopPar/Star` (twinkling stars) and `LoopPar/DustPar01` (drifting film-dust specks).
    - Add a subtle static frosted film-grain shader pass (underneath letterbox bars) and seamless integer-period looping star/dust particles so the final render matches the game's live tactile feel.
 4. **Seamless loop duration**: Compute the LCM of the main loop duration and any sub-animation loops (accounting for rotational symmetry—e.g., a 20s 8-armed star repeats visually every 2.5s, so `LCM(6s, 2.5s) = 30.0s`). All procedural particles must use exact integer cycles per loop duration.
-5. **Render & clean up**:
-   - Render requested resolutions at 60fps (`libx264 -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart`), e.g., native 1080p60 (`1×`), 16:9 2K/4K (`2×`), and/or 21:9 2K/4K (`3440×1440`, `5120×2160`).
-   - Save final videos to the user's chosen output folder and delete all temporary work folders, symlinks, preview JPGs, and intermediate frames.
+5. **User Confirmation Gate Before Final Render (MANDATORY)**:
+   - After passing the self-audit above, **NEVER render final videos directly without user confirmation**.
+   - **Always generate and show a clean preview image** first.
+   - **Always ask the user** before rendering:
+     1. Which resolution(s) and aspect ratio(s) they want (e.g., native 1080p60 `1×`, 16:9 2K60 / 4K60, 21:9 ultrawide `3440×1440` / `5120×2160`).
+     2. Whether they want to keep the extracted layered assets folder (`<name>_分层素材`) alongside the videos.
+   - Only proceed to full video rendering **after** the user reviews the preview and confirms.
+6. **Render & clean up**:
+   - Render the user-confirmed resolutions at 60fps (`libx264 -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart`).
+   - Save final videos (and layered assets folder if requested) to the user's chosen output folder and delete all temporary work folders, symlinks, preview JPGs, and intermediate frames.
