@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" width="100%" alt="wallpaper — AI agent skill for extracting, AI-upscaling, and 1:1 reconstructing HoYoverse dynamic wallpapers in 1080p/2K/4K 60fps" />
+  <img src="assets/readme/hero.gif" width="100%" alt="wallpaper — AI agent skill for extracting, AI-upscaling, and 1:1 reconstructing HoYoverse dynamic wallpapers in 1080p/2K/4K 60fps" />
+</p>
+
+<p align="center">
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
 An Agent Skill for extracting, AI-upscaling, and 1:1 reconstructing clean, UI-free **1080p / 2K / 4K 60fps** dynamic wallpapers from HoYoverse launchers and in-game Unity event screens.

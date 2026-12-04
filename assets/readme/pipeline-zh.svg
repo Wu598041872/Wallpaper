@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="516" viewBox="0 0 1200 516" role="img" aria-labelledby="title desc">
+  <title id="title">wallpaper 动态壁纸提取与 1:1 还原流程</title>
+  <desc id="desc">三阶段流程：Phase 0 先检测本机工具并询问缺失工具的保存目录；路线 A 从 HoYoPlay 缓存无损拼接并超分为 2K/4K 60fps；路线 B 解包 Unity .blk 资源，分离 RGB 与 Alpha 安全超分，经 5 区域像素自检后 GPU 1:1 渲染 60fps 循环视频。</desc>
+
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D0F14"/>
+      <stop offset="100%" stop-color="#121622"/>
+    </linearGradient>
+    <linearGradient id="cyanOut" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10293F"/>
+      <stop offset="100%" stop-color="#0D1E30"/>
+    </linearGradient>
+    <linearGradient id="coralOut" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#321B17"/>
+      <stop offset="100%" stop-color="#221417"/>
+    </linearGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrowCoral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF6B4A"/>
+    </marker>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="514" rx="24" fill="url(#bgGrad)" stroke="#232836" stroke-width="2"/>
+
+  <g stroke="#3A4256" stroke-width="2" fill="none" opacity="0.75">
+    <path d="M 24 40 L 24 24 L 40 24"/>
+    <path d="M 1160 24 L 1176 24 L 1176 40"/>
+    <path d="M 24 476 L 24 492 L 40 492"/>
+    <path d="M 1160 492 L 1176 492 L 1176 476"/>
+  </g>
+
+  <!-- PHASE 0 -->
+  <g id="phase-0" transform="translate(48, 36)">
+    <rect x="0" y="0" width="1104" height="72" rx="14" fill="#151923" stroke="#262C3D" stroke-width="1.5"/>
+    <rect x="18" y="18" width="118" height="36" rx="9" fill="#0F2A22" stroke="#34D399" stroke-width="1.5"/>
+    <text x="77" y="42" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#34D399">PHASE 0</text>
+    <text x="158" y="43" class="sans" font-size="20" font-weight="600" fill="#F7F5F0">先检测本机已有工具 — 缺失时先询问保存目录再下载</text>
+  </g>
+
+  <!-- TRACK A -->
+  <g id="track-a" transform="translate(48, 146)">
+    <circle cx="8" cy="10" r="5" fill="#38BDF8"/>
+    <text x="24" y="17" class="sans" font-size="20" font-weight="700" fill="#38BDF8">路线 A · 米哈游启动器 HoYoPlay（WebM 缓存）</text>
+
+    <g transform="translate(0, 36)">
+      <rect x="0" y="0" width="246" height="92" rx="14" fill="#151923" stroke="#262C3D" stroke-width="1.5"/>
+      <text x="123" y="39" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#F7F5F0">扫描缓存</text>
+      <text x="123" y="69" text-anchor="middle" class="mono" font-size="18" fill="#9BA3B4">EBML 1A 45 DF A3</text>
+
+      <line x1="252" y1="46" x2="278" y2="46" stroke="#38BDF8" stroke-width="2.5" marker-end="url(#arrowCyan)"/>
+
+      <rect x="286" y="0" width="246" height="92" rx="14" fill="#151923" stroke="#262C3D" stroke-width="1.5"/>
+      <text x="409" y="39" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#F7F5F0">拼接与校验</text>
+      <text x="409" y="69" text-anchor="middle" class="sans" font-size="18" fill="#9BA3B4">无损 .webm</text>
+
+      <line x1="538" y1="46" x2="564" y2="46" stroke="#38BDF8" stroke-width="2.5" marker-end="url(#arrowCyan)"/>
+
+      <rect x="572" y="0" width="246" height="92" rx="14" fill="#151923" stroke="#262C3D" stroke-width="1.5"/>
+      <text x="695" y="39" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#F7F5F0">AI 超分 2×</text>
+      <text x="695" y="69" text-anchor="middle" class="sans" font-size="18" fill="#9BA3B4">Real-ESRGAN GPU</text>
+
+      <line x1="824" y1="46" x2="850" y2="46" stroke="#38BDF8" stroke-width="2.5" marker-end="url(#arrowCyan)"/>
+
+      <rect x="858" y="0" width="246" height="92" rx="14" fill="url(#cyanOut)" stroke="#38BDF8" stroke-width="1.75"/>
+      <text x="981" y="39" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#E0F2FE">2K / 4K 60fps</text>
+      <text x="981" y="69" text-anchor="middle" class="sans" font-size="18" fill="#7DD3FC">H.264 + 原声</text>
+    </g>
+  </g>
+
+  <line x1="48" y1="306" x2="1152" y2="306" stroke="#1E2433" stroke-width="1.5"/>
+
+  <!-- TRACK B -->
+  <g id="track-b" transform="translate(48, 336)">
+    <circle cx="8" cy="10" r="5" fill="#FF6B4A"/>
+    <text x="24" y="17" class="sans" font-size="20" font-weight="700" fill="#FF8566">路线 B · 游戏内 Unity（绝区零 mhy1 已实测 · 1:1 GPU 还原）</text>
+
+    <g transform="translate(0, 36)">
+      <rect x="0" y="0" width="246" height="92" rx="14" fill="#151923" stroke="#262C3D" stroke-width="1.5"/>
+      <text x="123" y="39" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#F7F5F0">索引 .blk</text>
+      <text x="123" y="69" text-anchor="middle" class="sans" font-size="18" fill="#9BA3B4">按日期过滤映射</text>
+
+      <line x1="252" y1="46" x2="278" y2="46" stroke="#FF6B4A" stroke-width="2.5" marker-end="url(#arrowCoral)"/>
+
+      <rect x="286" y="0" width="246" height="92" rx="14" fill="#151923" stroke="#262C3D" stroke-width="1.5"/>
+      <text x="409" y="39" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#F7F5F0">导出与解析</text>
+      <text x="409" y="69" text-anchor="middle" class="sans" font-size="18" fill="#9BA3B4">PNG + .anim + 场景树</text>
+
+      <line x1="538" y1="46" x2="564" y2="46" stroke="#FF6B4A" stroke-width="2.5" marker-end="url(#arrowCoral)"/>
+
+      <rect x="572" y="0" width="246" height="92" rx="14" fill="#151923" stroke="#262C3D" stroke-width="1.5"/>
+      <text x="695" y="39" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#F7F5F0">RGB+Alpha 2×</text>
+      <text x="695" y="69" text-anchor="middle" class="sans" font-size="18" fill="#9BA3B4">防崩溃分离超分</text>
+
+      <line x1="824" y1="46" x2="850" y2="46" stroke="#FF6B4A" stroke-width="2.5" marker-end="url(#arrowCoral)"/>
+
+      <rect x="858" y="0" width="246" height="92" rx="14" fill="url(#coralOut)" stroke="#FF6B4A" stroke-width="1.75"/>
+      <text x="981" y="39" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#FFE7E0">1:1 GPU 60fps</text>
+      <text x="981" y="69" text-anchor="middle" class="sans" font-size="18" fill="#FFA894">5 区域像素自检</text>
+    </g>
+  </g>
+</svg>
