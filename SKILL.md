@@ -4,7 +4,7 @@ description: 提取、AI 超分并 1:1 还原米哈游启动器（HoYoPlay）与
 license: MIT
 compatibility: Windows（PowerShell、ffmpeg/ffprobe、Python 3.10+）；AI 超分需要 realesrgan-ncnn-vulkan 与支持 Vulkan 的 GPU；游戏内 Unity .blk 还原已在绝区零（mhy1）实测，星穹铁道与原神待实机验证；暂不支持网页背景动态壁纸提取。
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # wallpaper — HoYoverse Dynamic Wallpaper Extractor & Reconstructor
@@ -26,7 +26,7 @@ Check `PATH`, common tool folders, and any directory the user mentions:
 ### 2. Ask Before Downloading or Overwriting
 - If any required tool is missing, list the exact missing tool(s) and **ask the user where to store them** (e.g., `D:\Tools\wallpaper`)—and optionally where final outputs should be saved—before downloading or building anything.
 - Never place tools or temp files inside a game install directory (breaks integrity checks) or write to `C:` without permission.
-- **No silent overwrites**: Never pass `-y` to `ffmpeg` or overwrite existing output files without explicit user confirmation; write to a new filename or ask first.
+- **No silent overwrites**: Never pass `-y` to `ffmpeg` or overwrite existing output files (including inside Python/GPU render scripts) without explicit user confirmation; iterative tuning builds must use distinct versioned filenames, and cleanup may remove only temporary scratch folders—never existing renders in the output directory.
 - **Failure recovery**: If upscaling or rendering fails mid-way, keep intermediate folders (extracted frames, split RGB layers, dumped JSON), report which step stopped, and resume from the last completed artifact instead of restarting from scratch.
 
 ### 3. Upstream Sources for Missing Tools
@@ -80,7 +80,7 @@ Before running H.264 transcoding or heavy GPU upscaling, show the preview frame 
 ## Workflow B: 游戏内（Unity 引擎）动态壁纸提取与 1:1 还原
 
 > [!NOTE]
-> Binary Prefab parsing below is verified on **Zenless Zone Zero (`mhy1`)**. For *Honkai: Star Rail* (`SR`) or *Genshin Impact* (`GI`), inspect the exported TypeTree / raw bytes first instead of assuming identical byte offsets.
+> Binary Prefab parsing below is verified on **Zenless Zone Zero (`mhy1`)**. For *Honkai: Star Rail* (`SR`) or *Genshin Impact* (`GI`), inspect the exported TypeTree / raw bytes first instead of assuming identical byte offsets. When a scene includes `ParticleSystem` VFX, Additive/HDR glow, Spine 2D rigs, or custom C# helpers, read [references/unity-vfx-and-rendering.md](references/unity-vfx-and-rendering.md) before writing renderer code.
 
 ### 1. Confirm Video vs. Unity UI Prefab First
 - Check `<GameData>\Persistent\Video` and `<GameData>\StreamingAssets\Video` for recent `.usm` files, and export `UsmInfo` (`TextAsset`) from `<GameData>\Persistent\Blocks\Data\` via `AnimeStudio.CLI`.
@@ -124,10 +124,11 @@ Render the scene tree in Python with `moderngl` piping raw `rgb24` frames to `ff
    - **Viewport & aspect ratio**: Match measured letterbox bars; if full-bleed 16:9 exposes unpainted foreground edges, proactively offer letterboxed 16:9 or 21:9 ultrawide.
    - **Runtime layout overrides**: Check whether runtime scripts reset static Prefab scales or apply group-level camera/anchor offsets inconsistently across background, midground, and foreground parent groups; compensate child groups consistently.
    - **Corner/edge overlays & blend modes**: Align edge-anchored layers by minimizing pixel error on UI-free regions, hide inactive vignette/mask overlays absent from the screenshot, and verify glow/FX colors are not blown out.
-   - **Atmosphere & seamless looping**: Restore subtle paper/film grain and procedural particles if present in the Prefab, and compute loop duration as the LCM of main and sub-loop visual repeat periods (using integer cycles for procedural effects).
+   - **VFX, particles & seamless looping**: Never invent procedural particles/glow or tiny repeating slot loops by eye—verify real `ParticleSystem` / `Material` flags and composite Additive/HDR VFX in linear space per [references/unity-vfx-and-rendering.md](references/unity-vfx-and-rendering.md); compute loop duration as the LCM of main and sub-loop visual repeat periods.
 2. **Mandatory User Confirmation Gate**:
-   - Show the verified preview frame first—**never** render final videos before confirmation.
-   - Ask the user which resolution(s)/aspect ratio(s) to render and whether to keep the extracted layered PNG folder.
+   - Show the verified preview frame first—**never** batch-render final videos before confirmation.
+   - Report the native pixel dimensions of key full-frame layers, state which resolutions/aspect ratios fit **1× native** versus require **AI upscaling**, and ask which outputs to render and whether to keep the extracted layered PNG folder.
+   - If the scene includes active particles, light sweeps, or Spine motion, deliver **one baseline-resolution dynamic preview** (e.g., native 1080p) for motion confirmation before batch-rendering higher resolutions or additional aspect ratios.
 3. **Final Render & Cleanup**:
-   - Render confirmed outputs at 60fps (`libx264 -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart`, without silent overwrite).
-   - Delete temporary work folders, hardlinks, audit crops, and intermediate frames only after final outputs pass verification.
+   - Render confirmed outputs to non-overwriting filenames at 60fps (`libx264 -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart`; pre-check target paths and refuse silent overwrite).
+   - Delete only temporary work folders, hardlinks, audit crops, and intermediate frames after final outputs pass verification—never delete prior renders in the user's output folder without explicit confirmation.
