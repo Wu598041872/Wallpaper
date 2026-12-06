@@ -28,8 +28,9 @@
 - **内置可复现脚本（`scripts/`）**：
   - `scripts/reassemble_hoyoplay_webm.py` — 扫描 HoYoPlay `Cache_Data`，支持只读列出候选（`--list`）、无写入预览（`--dry-run`）与默认防覆盖拼接。
   - `scripts/upscale_rgba_safe.py` — 自动分离 RGB 与 Alpha 通道再调用 `realesrgan-ncnn-vulkan`，并将 Alpha 以 Lanczos 放大后合并，彻底规避 Vulkan `VK_ERROR_DEVICE_LOST` 黑图崩溃，并支持 `--resume` 断点续跑。
+  - `scripts/parse_unity_particle.py` — 解析 Unity 2019.4 / 绝区零 `ParticleSystem` 二进制数据（支持 `.bin`、`.b64` 与 Prefab 导出 `.json`），自动处理 `MinMaxGradient` 的 `minColor`/`maxColor` 顺序与 ZZZ Emission LOD 尾字节。
   - `scripts/compare_regions.py` — 自动测量游戏截图黑边高度，生成 5 区域 1:1 并排对比裁剪图与像素误差指标。
-- **渲染前预览与确认门禁**：在执行耗时超分或最终 2K/4K 渲染前，先展示校验后的预览图并询问分辨率、画幅比例及是否保留分层素材。
+- **质感匹配与预览确认门禁**：按原画质感提供**零 AI 原生纹理 Catmull-Rom 2K/4K**（保留纸纹/笔触颗粒）或 **AI 超分 2K/4K**；正式渲染前先展示校验后的预览图并询问分辨率、画幅比例及是否归档完整分层素材包。
 
 ## 快速开始
 

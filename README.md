@@ -28,8 +28,9 @@ An Agent Skill for extracting, AI-upscaling, and 1:1 reconstructing clean, UI-fr
 - **Deterministic helper scripts (`scripts/`)**:
   - `scripts/reassemble_hoyoplay_webm.py` — Scans HoYoPlay `Cache_Data`, lists candidates (`--list`), previews (`--dry-run`), and stitches WebM chunks with overwrite protection.
   - `scripts/upscale_rgba_safe.py` — Splits RGB and Alpha before calling `realesrgan-ncnn-vulkan` and merges Lanczos-resized Alpha back, avoiding Vulkan `VK_ERROR_DEVICE_LOST` crashes and supporting `--resume`.
+  - `scripts/parse_unity_particle.py` — Parses Unity 2019.4 / ZZZ `ParticleSystem` binary payloads (`.bin`, `.b64`, or Prefab dump `.json`) into structured JSON, handling `MinMaxGradient` `minColor`/`maxColor` order and ZZZ's Emission LOD tail automatically.
   - `scripts/compare_regions.py` — Measures screenshot letterbox bars and builds 5-region 1:1 side-by-side comparison crops with pixel-error metrics.
-- **Preview & confirmation gates**: Always verifies a preview frame and asks for resolution/aspect-ratio choices before running expensive upscaling or final video encoding.
+- **Fidelity & confirmation gates**: Inspects artwork texture/grain style (offering zero-AI Catmull-Rom native-texture 2K/4K alongside AI upscaling), verifies a preview frame, and asks for resolution/aspect-ratio/archive choices before running final video encoding.
 
 ## Quick Start
 

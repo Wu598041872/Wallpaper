@@ -4,7 +4,7 @@ description: 提取、AI 超分并 1:1 还原米哈游启动器（HoYoPlay）与
 license: MIT
 compatibility: Windows（PowerShell、ffmpeg/ffprobe、Python 3.10+）；AI 超分需要 realesrgan-ncnn-vulkan 与支持 Vulkan 的 GPU；游戏内 Unity .blk 还原已在绝区零（mhy1）实测，星穹铁道与原神待实机验证；暂不支持网页背景动态壁纸提取。
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # wallpaper — HoYoverse Dynamic Wallpaper Extractor & Reconstructor
@@ -92,25 +92,26 @@ Before running H.264 transcoding or heavy GPU upscaling, show the preview frame 
 3. Search the JSON map for the event/character codename to identify the **Texture/Prefab `.blk`** and **Animation `.blk`**.
 
 ### 3. Export Lossless PNG Layers & `.anim` YAML Curves
+- **Always filter shared bundles with `--names "<regex>"`**: Never dump an entire `.blk` unfiltered when it contains unrelated scenes or hundreds of animation clips; filter by the target scene/effect prefix regex first.
 - **Textures**: Export with `--types Texture2D --group_assets None --silent`.
   - Guard against Windows case-collisions (use `.NET` inline case-sensitive regex `(?-i)^Name$`), duplicate texture names inside one `.blk` (export by `PathID`), and cross-bundle external sprites referenced from another `.blk`.
 - **Spine 2D Prefabs (`.skel` + `.atlas`)**: If the Prefab uses `SkeletonGraphic`, export `.atlas`, `.skel`, and atlas `Texture2D`, then bake 60fps deformed vertices using the matching `spine-csharp` runtime after warming up physics constraints for 2 loops.
-- **Animation Curves**: Always use `--export_type Convert` (Unity `.anim` YAML). Do **not** use `--export_type JSON` on ZZZ `AnimationClip`s (`ZZZACLClip` fails JSON serialization).
+- **Animation Curves**: Always use `--export_type Convert` (Unity `.anim` YAML) with `--names "<regex>"`. Do **not** use `--export_type JSON` on ZZZ `AnimationClip`s (`ZZZACLClip` fails JSON serialization).
 
 ### 4. Dump Unity Prefab Hierarchy & Entry/FadeIn End States
-When TypeTrees are stripped (`Object.ToType()` returns `null`), run a small C# dumper against `AnimeStudio.csproj` to export a JSON scene tree in back-to-front `Transform.m_Children` order:
-- Read `GameObject.m_IsActive`, `RectTransform` layout fields (`anchorMin`, `anchorMax`, `anchoredPosition`, `sizeDelta`, `pivot`), `Sprite`/`Material` `PathID` references, and `Graphic.m_Color`.
+When TypeTrees are stripped (`Object.ToType()` returns `null`), run a single full-field C# dumper against `AnimeStudio.csproj` (copying `x64\*.dll` and launching via `dotnet <tool>.dll`; see [references/unity-vfx-and-rendering.md](references/unity-vfx-and-rendering.md) §1 for the full field checklist and `CAB-*` lookup):
+- Export a JSON scene tree in back-to-front `Transform.m_Children` order including `GameObject.m_IsActive`, `RectTransform` layout fields (`anchorMin`, `anchorMax`, `anchoredPosition`, `sizeDelta`, `pivot`), `Sprite`/`Material`/`Texture` `PathID` references, `Graphic.m_Color`, and raw `ParticleSystem` bytes.
 - **Inspect entry/FadeIn clips alongside Loop clips**: Nodes visible in the static Prefab may fade out during entry while replacement layers fade in. Never stack mutually exclusive fade layers simultaneously, and verify blend modes against the in-game screenshot instead of assuming Additive blending.
 
-### 5. Safe RGB+Alpha AI Upscaling to 4K
-> [!CAUTION]
-> Passing 4-channel RGBA PNGs directly to `realesrgan-ncnn-vulkan` while a GPU workload is active can trigger `vkQueueSubmit failed -4` (`VK_ERROR_DEVICE_LOST`) and black outputs.
-
-Always use the bundled RGB+Alpha split/merge script (supports `--dry-run` and `--resume`):
-```powershell
-py -3 scripts/upscale_rgba_safe.py --input-dir "<raw_layers>" --output-dir "<upscaled_layers>" --realesrgan "<TOOLS_DIR>\realesrgan\realesrgan-ncnn-vulkan.exe" --resume --clean-temp
-```
-Always offer a **native 1080p 60fps `1×` option without AI upscaling** as well.
+### 5. Art-Style Texture Check & Safe RGB+Alpha AI Upscaling
+Before running AI upscaling, inspect 1:1 crops of raw layers to match the artwork style:
+- **Clean cel-shaded / sharp line-art**: Upscale layers 2× with the bundled RGB+Alpha split/merge script (supports `--dry-run` and `--resume`):
+  > [!CAUTION]
+  > Passing 4-channel RGBA PNGs directly to `realesrgan-ncnn-vulkan` while a GPU workload is active can trigger `vkQueueSubmit failed -4` (`VK_ERROR_DEVICE_LOST`) and black outputs.
+  ```powershell
+  py -3 scripts/upscale_rgba_safe.py --input-dir "<raw_layers>" --output-dir "<upscaled_layers>" --realesrgan "<TOOLS_DIR>\realesrgan\realesrgan-ncnn-vulkan.exe" --resume --clean-temp
+  ```
+- **Textured / retro grain / matte-painted art**: AI denoising can flatten intentional surface grain. Offer a **zero-AI native-texture 2K/4K path** (1× lossless art with premultiplied Catmull-Rom/bicubic GPU sampling + target-resolution real-time VFX, matching in-game 4K rendering; see [references/unity-vfx-and-rendering.md](references/unity-vfx-and-rendering.md) §5), alongside **native 1080p 60fps `1×`** and optional AI 2K/4K.
 
 ### 6. 1:1 GPU Scene Rendering, Self-Audit & Confirmation Gate
 Render the scene tree in Python with `moderngl` piping raw `rgb24` frames to `ffmpeg`.
@@ -124,11 +125,12 @@ Render the scene tree in Python with `moderngl` piping raw `rgb24` frames to `ff
    - **Viewport & aspect ratio**: Match measured letterbox bars; if full-bleed 16:9 exposes unpainted foreground edges, proactively offer letterboxed 16:9 or 21:9 ultrawide.
    - **Runtime layout overrides**: Check whether runtime scripts reset static Prefab scales or apply group-level camera/anchor offsets inconsistently across background, midground, and foreground parent groups; compensate child groups consistently.
    - **Corner/edge overlays & blend modes**: Align edge-anchored layers by minimizing pixel error on UI-free regions, hide inactive vignette/mask overlays absent from the screenshot, and verify glow/FX colors are not blown out.
-   - **VFX, particles & seamless looping**: Never invent procedural particles/glow or tiny repeating slot loops by eye—verify real `ParticleSystem` / `Material` flags and composite Additive/HDR VFX in linear space per [references/unity-vfx-and-rendering.md](references/unity-vfx-and-rendering.md); compute loop duration as the LCM of main and sub-loop visual repeat periods.
+   - **VFX, particles & strict seamless looping**: Never invent procedural particles/glow or tiny repeating slot loops by eye—parse binary `ParticleSystem` data with `py -3 scripts/parse_unity_particle.py --input <dump.json>`, verify `Material`/shader flags, and composite Additive/HDR VFX in linear space per [references/unity-vfx-and-rendering.md](references/unity-vfx-and-rendering.md). Compute loop duration from verified repeat periods and assert exact `t=0` vs `t=loop_dur` zero-diff wrap before final encoding.
 2. **Mandatory User Confirmation Gate**:
    - Show the verified preview frame first—**never** batch-render final videos before confirmation.
-   - Report the native pixel dimensions of key full-frame layers, state which resolutions/aspect ratios fit **1× native** versus require **AI upscaling**, and ask which outputs to render and whether to keep the extracted layered PNG folder.
+   - Report the native pixel dimensions of key full-frame layers, state which resolutions/aspect ratios fit **1× native** versus **zero-AI native-texture 2K/4K** or **AI-upscaled 2K/4K**, and ask which outputs to render and whether to keep the layered source kit.
    - If the scene includes active particles, light sweeps, or Spine motion, deliver **one baseline-resolution dynamic preview** (e.g., native 1080p) for motion confirmation before batch-rendering higher resolutions or additional aspect ratios.
-3. **Final Render & Cleanup**:
+3. **Final Render, Reusable Asset Archive & Cleanup**:
    - Render confirmed outputs to non-overwriting filenames at 60fps (`libx264 -crf 16 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart`; pre-check target paths and refuse silent overwrite).
+   - **Optional reusable layered archive**: If the user chose to keep layered assets, also organize cross-bundle VFX textures, `.anim` clips, dumped Prefab/Material/Particle JSON configs, and a relative-path standalone render script into clean subfolders inside the layered asset folder so future re-renders need no re-unpacking.
    - Delete only temporary work folders, hardlinks, audit crops, and intermediate frames after final outputs pass verification—never delete prior renders in the user's output folder without explicit confirmation.
